@@ -3,13 +3,14 @@
 Each release is a tag; CI attaches the patcher for macOS, Linux and Windows. Re-patch your original disc
 with the newest patcher: patched discs are not updated in place.
 
-## v1.0.9 (unreleased)
+## v1.0.9
 
 - Save data: the Wii save banner showed a lone quotation mark as its title and description. The two single-character
   entries the game swaps the player's name into (`ID000_save_data_text` 10000/10001) had been translated to `"`; they are
   the original `｢` `｣` again, and the title reads "And-Kensaku".
 - The Goal / Now label edits and the 300-character Dotch comment header from v1.0.8 are backed out while a crash after the
   Professor's tutorial is looked into (Dotch snippets are clipped at 100 characters again).
+- Phrase serial raised (2010040607), so saves that took the v1.0.8 tables take the restored ones.
 - `https://` is rewritten to `http://` in the game's code, as in earlier releases (checked again in the built DOL).
 
 ## v1.0.8
