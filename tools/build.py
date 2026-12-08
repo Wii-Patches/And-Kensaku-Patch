@@ -15,6 +15,7 @@ import sys
 import andkensaku_quiz
 import crossword_en
 import lz
+import pad_blob
 import graphics
 import shiritori_en
 import text
@@ -98,6 +99,46 @@ def patch_dol(data):
             o = off[k] + NUMBER_STYLE - vaddr[k]
             if bytes(data[o:o + 8]) in (b"\x38\x60\x00\x00\x4e\x80\x00\x20", b"\x38\x60\x00\x01\x4e\x80\x00\x20"):
                 data[o + 3] = 1
+    return inject_pad(bytes(data))
+
+
+def inject_pad(data):
+    """Add the Classic Controller code (pad/classic.S, built into pad_blob) as a new text section at 0x80001820 and hook it
+    in: a Classic Controller then presses the Wii Remote's buttons and its sticks move the pointer."""
+    if len(data) < 0xe4:
+        return data
+    data = bytearray(data)
+    off = list(struct.unpack(">18I", data[:72]))
+    vaddr = list(struct.unpack(">18I", data[0x48:0x90]))
+    size = list(struct.unpack(">18I", data[0x90:0xd8]))
+
+    def file_offset(a):
+        for k in range(18):
+            if size[k] and vaddr[k] <= a < vaddr[k] + size[k]:
+                return off[k] + a - vaddr[k]
+
+    sites = {}
+    for site, (stub, original) in pad_blob.HOOKS.items():
+        o = file_offset(site)
+        if o is None:
+            return bytes(data)
+        word = struct.unpack(">I", data[o:o + 4])[0]
+        if word == 0x48000000 | ((stub - site) & 0x3FFFFFC):
+            return bytes(data)  # already patched
+        assert word == original, f"unexpected code at {site:#x}: {word:#x}"
+        sites[o] = 0x48000000 | ((stub - site) & 0x3FFFFFC)
+    code = pad_blob.CODE + b"\0" * (-len(pad_blob.CODE) % 0x20)
+    slot = next(k for k in range(7) if not size[k])
+    end = pad_blob.ADDRESS + len(code)
+    assert end <= 0x80003000 and all(not size[k] or vaddr[k] >= end or vaddr[k] + size[k] <= pad_blob.ADDRESS for k in range(18))
+    data += b"\0" * (-len(data) % 0x20)
+    off[slot], vaddr[slot], size[slot] = len(data), pad_blob.ADDRESS, len(code)
+    data += code
+    data[:72] = struct.pack(">18I", *off)
+    data[0x48:0x90] = struct.pack(">18I", *vaddr)
+    data[0x90:0xd8] = struct.pack(">18I", *size)
+    for o, w in sites.items():
+        data[o:o + 4] = struct.pack(">I", w)
     return bytes(data)
 
 
