@@ -8,6 +8,7 @@ of the disc as <out dir>/disc/ so Dolphin can boot <out dir>/disc/sys/main.dol a
 """
 import os
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -25,7 +26,7 @@ ROOT = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.dirname(os.path
 # while its word and phrase serials are both >= the disc's (updateWordSerialOnNAND, 0x8008bad8). The disc's
 # phrase serial is WordUpdate_PhraseSerial in conf/app_env.conf (2010040601), so raising it there makes
 # existing saves take the English tables. yawfc's downloads use dated serials above this.
-SERIAL = 2010040604
+SERIAL = 2010040605
 
 
 def update_files(files, out, offline=False):
@@ -73,6 +74,9 @@ def update_files(files, out, offline=False):
     return written
 
 
+NUMBER_STYLE = 0x8001CBA0
+
+
 def patch_dol(data):
     """https:// -> http:// in the game's strings (the Wii's servers for it no longer speak the old TLS).
     Each string keeps its address: it shrinks by one byte and gets an extra NUL."""
@@ -82,6 +86,18 @@ def patch_dol(data):
         end = data.index(0, i)
         data[i:end] = b"http://" + data[i + 8:end] + b"\0"
         i = data.find(b"https://", i + 1)
+    # ezNumGetStrEx (number to text) asks a stub, 0x8001cba0 ("li r3, 0; blr"), which number style to use: 0 gives
+    # Japanese 4-digit groups with 万/億 units, 1 gives the "1,234,567" style (K/M/G when too wide) the code already has
+    if len(data) < 0xe4:
+        return bytes(data)
+    off = struct.unpack(">18I", data[:72])
+    vaddr = struct.unpack(">18I", data[0x48:0x90])
+    size = struct.unpack(">18I", data[0x90:0xd8])
+    for k in range(18):
+        if size[k] and vaddr[k] <= NUMBER_STYLE < vaddr[k] + size[k]:
+            o = off[k] + NUMBER_STYLE - vaddr[k]
+            if bytes(data[o:o + 8]) in (b"\x38\x60\x00\x00\x4e\x80\x00\x20", b"\x38\x60\x00\x01\x4e\x80\x00\x20"):
+                data[o + 3] = 1
     return bytes(data)
 
 
