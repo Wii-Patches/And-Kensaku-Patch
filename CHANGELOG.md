@@ -3,6 +3,13 @@
 Each release is a tag; CI attaches the patcher for macOS, Linux and Windows. Re-patch your original disc
 with the newest patcher: patched discs are not updated in place.
 
+## v1.0.8
+
+- Goal / Now labels: text table updates (`ID000_hattori_text`, `ID000_share_text`).
+- The Dotch comment tables now declare room for 300-character snippets (the header said 100, so the game clipped
+  longer ones).
+- Phrase serial raised (2010040606), so saves take the updated tables.
+
 ## v1.0.7
 
 - **GameCube controller support.** With no Wii Remote connected, a GameCube controller in port 1 plays the game:
