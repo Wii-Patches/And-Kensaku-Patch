@@ -22,6 +22,10 @@ also works over the network with [yawfc](https://github.com/quatric/yawfc).
   Japanese questions in `Phrase.tr2`; the game's question ids, picking weights and voice clips stay valid
 - the update data is signed again, and the disc's phrase serial is raised so that **existing saves take
   the English tables** instead of keeping their Japanese copy
+- the game's code gets a small addition so a **GameCube controller or Classic Controller** can play it:
+  sticks move the cursor, the buttons are mapped onto the Wii Remote's, and GameCube **Z** opens the HOME Menu
+  (see [`pad/`](pad); checked in Dolphin, not on a real console)
+- search hit counts are shown as `1,234,567` instead of Japanese 万/億 groups
 - only the game's data partition is kept (as with other `wit`-based patchers here): the disc's update partition is dropped
 
 ## Installing
@@ -51,6 +55,8 @@ python3 tools/patcher.py "And-Kensaku (Japan).wbfs" [-o out.wbfs] [--in-place] [
 
 The patcher refuses other games, and discs that are not the stock And-Kensaku. It never uses the
 network: the quiz's hit counts come from `quiz/hits.json`.
+
+See [`CHANGELOG.md`](CHANGELOG.md) for what each release changes.
 
 ## Translating
 

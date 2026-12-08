@@ -55,6 +55,19 @@ pointer:
 	stw	r0, 0x24(r1)
 	cmpwi	r4, 0
 	bne	9f
+	stw	r3, 0x08(r1)		# a GameCube pad (gcpad.c) moves the cursor first
+	stw	r4, 0x0c(r1)
+	bl	gc_pointer
+	mr	r5, r3
+	lwz	r3, 0x08(r1)
+	lwz	r4, 0x0c(r1)
+	cmpwi	r5, 0
+	beq	8f
+	lwz	r0, 0x24(r1)		# return from calc_dpd_variable
+	mtlr	r0
+	addi	r1, r1, 0x20
+	blr
+8:
 	lbz	r5, 0x5c(r3)
 	cmpwi	r5, 2
 	bne	9f
