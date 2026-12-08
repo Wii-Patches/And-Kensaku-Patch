@@ -180,8 +180,6 @@ def apply_dotch(phrase, sets, hits):
     for rows in pool.values():
         by_size.setdefault(len(rows), []).append(rows)
     bad = []
-    for f in ("COMMENT1", "COMMENT2"):  # the table header declares the longest entry (100 chars); the game clips longer snippets
-        phrase["502_DOTCH_" + f].header[0x74:0x76] = (300).to_bytes(2, "little")
     for st in sets:
         assert by_size.get(len(st["q"])), f"no disc set of {len(st['q'])} questions left for {st['set']!r}"
         rows = by_size[len(st["q"])].pop(0)
