@@ -3,6 +3,7 @@
 The stage grids and word slots stay as they are (a word is a run of cells, down or across). Each slot gets a distinct
 English word of its length that agrees with the words crossing it, from crossword_words.txt, with that word's genre
 as its hint. Slots that nothing from there fits get an ordinary dictionary word and the genre "Anything"."""
+
 import collections
 import json
 import os
@@ -39,6 +40,7 @@ def dictionary(path="/usr/share/dict/words"):
 
 class Index:
     """Words by length, with the words that have a letter at a position, to find those that fit a pattern fast."""
+
     def __init__(self, words, extra):
         self.words = [(w, g) for w, g in words] + [(w, "Anything") for w in extra]
         self.by_len = collections.defaultdict(list)
@@ -110,8 +112,11 @@ def main(files, out):
         result[n] = [[sol[i][0], sol[i][1]] for i in range(len(sl))]
         print(n, len(sl), collections.Counter(g for _, g in result[n]).most_common(3), flush=True)
     with open(out, "w", encoding="utf-8") as f:
-        json.dump({"search": {**sug, "Anything": ["meaning", "examples", "definition", "uses", "origin"]},
-                   "stages": result}, f, separators=(",", ":"))
+        json.dump(
+            {"search": {**sug, "Anything": ["meaning", "examples", "definition", "uses", "origin"]}, "stages": result},
+            f,
+            separators=(",", ":"),
+        )
         f.write("\n")
 
 

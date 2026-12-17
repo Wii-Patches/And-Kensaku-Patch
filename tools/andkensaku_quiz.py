@@ -24,6 +24,7 @@ Only relative values matter, so Google Trends interest (0-100) fits as is. A que
   LOCAL   "trends": subregion CSV, regions taken from "select"        -> scaled to the highest of the four
 Other keys (all text; arrays have 4 entries, MONTH has 12 select/lane): kind, slot, topic, reading, caption, select, select_sub, lane, comment, comment2, robo, robo_hint, gaya, gaya_com.
 """
+
 import csv
 import functools
 import datetime
@@ -41,10 +42,18 @@ import text
 
 KINDS = {"YEAR": 4, "SEASON": 12, "MONTH": 12, "WEEK": 4, "LOCAL": 4}
 FIELDS = {  # json key -> section field
-    "topic": "QUESTION_ODAI", "reading": "QUESTION_ODAI_YOMI", "caption": "QUESTION_YEAR",
-    "comment": "COMMENT", "comment2": "COMMENT2", "robo": "ROBO", "robo_hint": "ROBO_HINT",
-    "select": "QUESTION_SELECT", "select_sub": "QUESTION_SELECT_SUB", "lane": "QUESTION_LANE",
-    "gaya": "QUESTION_GAYA_ARRAY", "gaya_com": "QUESTION_GAYA_ARRAY_COM",
+    "topic": "QUESTION_ODAI",
+    "reading": "QUESTION_ODAI_YOMI",
+    "caption": "QUESTION_YEAR",
+    "comment": "COMMENT",
+    "comment2": "COMMENT2",
+    "robo": "ROBO",
+    "robo_hint": "ROBO_HINT",
+    "select": "QUESTION_SELECT",
+    "select_sub": "QUESTION_SELECT_SUB",
+    "lane": "QUESTION_LANE",
+    "gaya": "QUESTION_GAYA_ARRAY",
+    "gaya_com": "QUESTION_GAYA_ARRAY_COM",
 }
 
 
@@ -138,15 +147,20 @@ def apply(phrase, q, base, used):
         sec(field).values[slot] = new
     for key in ("gaya", "gaya_com"):  # the disc's unused chatter lines all have voice 0
         voices = sec(FIELDS[key] + "_V").values[slot]
-        voices[len(q.get(key, [])):] = [0] * (len(voices) - len(q.get(key, [])))
+        voices[len(q.get(key, [])) :] = [0] * (len(voices) - len(q.get(key, [])))
     return hits
 
 
 DOTCH_TEXT = ("SELECT1", "SELECT2", "COMMENT1", "COMMENT2", "ROBOT1", "ROBOT2")
 # FOT-HummingStd-M advance widths of ASCII 32..126 per 100 px (the snippet font)
-_ADV = [int(x) for x in ("35,32,37,68,71,92,88,34,44,44,54,74,27,48,27,40,72,72,72,72,72,72,72,72,72,72,27,27,62,74,62,64,96,78,"
-                         "79,80,87,72,71,84,87,29,58,72,71,99,86,93,80,93,79,71,77,86,78,106,80,74,72,45,40,45,64,50,39,62,67,60,69,63,43,"
-                         "63,66,27,29,59,29,100,67,67,68,68,45,54,42,67,57,91,59,60,55,41,37,41,53").split(",")]
+_ADV = [
+    int(x)
+    for x in (
+        "35,32,37,68,71,92,88,34,44,44,54,74,27,48,27,40,72,72,72,72,72,72,72,72,72,72,27,27,62,74,62,64,96,78,"
+        "79,80,87,72,71,84,87,29,58,72,71,99,86,93,80,93,79,71,77,86,78,106,80,74,72,45,40,45,64,50,39,62,67,60,69,63,43,"
+        "63,66,27,29,59,29,100,67,67,68,68,45,54,42,67,57,91,59,60,55,41,37,41,53"
+    ).split(",")
+]
 SNIPPET_PX = 2200  # the snippet box clips between 2200 and 2290 px (at 100 px type)
 SNIPPET_WRAP_PX = 2576  # the game wraps a line once it is wider than this (between 2573 and 2660, seen in play)
 
@@ -194,7 +208,7 @@ def apply_dotch(phrase, sets, hits):
                 assert len(lines) <= 4, f"{st['set']!r}: at most 4 chatter lines"
                 sec(field + "_ARRAY")[i] = [text.wrappable(s) for s in lines] + [""] * (4 - len(lines))
                 voices = sec(field + "_VOICE_ARRAY")[i]
-                voices[len(lines):] = [0] * (4 - len(lines))  # the disc's unused lines all have voice 0
+                voices[len(lines) :] = [0] * (4 - len(lines))  # the disc's unused lines all have voice 0
             h1, h2 = hits[q[0]], hits[q[1]]
             sec("HIT1")[i], sec("HIT2")[i] = [g16(h1)], [g16(h2)]
             if min(h1, h2) < 10 or g16(h1) == g16(h2):

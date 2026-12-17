@@ -7,6 +7,7 @@ ink colour, anti-aliased: the new palette is quantized from the rendering (the o
 colour). It writes graphics/504_crossword_title.wimg, which graphics.apply() puts into the archive. Keeping the
 96x256 size and the palette size lets Pres.set overwrite the member in place.
 """
+
 import os
 import sys
 
@@ -22,7 +23,9 @@ OUT = os.path.join(ROOT, "graphics", "504_crossword_title.wimg")
 
 
 def make(files, font_path):
-    orig = Pres(lz.decompress(open(os.path.join(files, "src/504_crossword/504_crossword.res.rz"), "rb").read())).get("title", "wimg")
+    orig = Pres(lz.decompress(open(os.path.join(files, "src/504_crossword/504_crossword.res.rz"), "rb").read())).get(
+        "title", "wimg"
+    )
     img, idx, pal = wimg.decode(orig)
     assert img.size == (W, H) and len(pal) == 256, "unexpected title texture"
     ink = max((p for p in pal if p[3]), key=lambda p: p[3])[:3]  # the banner's lettering colour

@@ -5,6 +5,7 @@ orig is the md5 of the original texture and graphics/<key>.wimg its English repl
 every archive that holds that exact original under that member name. The blobs keep the original size, so Pres.set
 writes them in place. make_crossword_title.py makes the crossword title (graphics/504_crossword_title.wimg).
 """
+
 import hashlib
 import json
 import os

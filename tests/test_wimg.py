@@ -1,4 +1,5 @@
 """The WIMG codec and the redrawn textures (no game files needed)."""
+
 import hashlib
 import json
 import os
@@ -15,7 +16,9 @@ from PIL import Image
 def template(w, h, fmt=2):
     n = 256 if fmt == 2 else 16
     pix = w * h if fmt == 2 else w * h // 2
-    return b"WIMG" + struct.pack(">I2HB3BII", 0x20, w, h, fmt, 3, 1, 0, 0x20, 0x20 + pix) + bytes(8) + bytes(pix + 4 * n)
+    return (
+        b"WIMG" + struct.pack(">I2HB3BII", 0x20, w, h, fmt, 3, 1, 0, 0x20, 0x20 + pix) + bytes(8) + bytes(pix + 4 * n)
+    )
 
 
 class Wimg(unittest.TestCase):
@@ -37,8 +40,8 @@ class Wimg(unittest.TestCase):
         t = template(8, 4)
         blob = wimg.encode(t, [[1] * 8] * 4, [(0, 0, 0, 0), (10, 20, 30, 40)])
         poff = 0x20 + 32
-        self.assertEqual(blob[poff + 2:poff + 4], bytes((20, 10)))
-        self.assertEqual(blob[poff + 512 + 2:poff + 512 + 4], bytes((40, 30)))
+        self.assertEqual(blob[poff + 2 : poff + 4], bytes((20, 10)))
+        self.assertEqual(blob[poff + 512 + 2 : poff + 512 + 4], bytes((40, 30)))
 
     def test_redrawn_textures_are_listed(self):
         gfx = os.path.join(ROOT, "graphics")
