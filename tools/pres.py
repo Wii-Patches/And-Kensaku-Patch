@@ -10,6 +10,7 @@ Members are edited in place: a new blob that fits the old slot overwrites it, a 
 
     p = Pres(data); p.set("ID901_title_text", "tr2", blob); out = p.build()
 """
+
 import struct
 
 
@@ -24,14 +25,14 @@ class Pres:
             for k in range(count):
                 e = table + 0x20 * k
                 no, ne = struct.unpack_from("<2I", data, e + 8)
-                parts = [data[u(no + 4 * j):data.index(b"\0", u(no + 4 * j))].decode("latin-1") for j in range(ne)]
+                parts = [data[u(no + 4 * j) : data.index(b"\0", u(no + 4 * j))].decode("latin-1") for j in range(ne)]
                 if len(parts) >= 2:
                     self.members.setdefault((parts[0], parts[1]), e)
         self.end = len(bytes(self.data).rstrip(b"\0"))
 
     def get(self, name, type):
         off, size = struct.unpack_from("<2I", self.data, self.members[(name, type)])
-        return bytes(self.data[off:off + size])
+        return bytes(self.data[off : off + size])
 
     def set(self, name, type, blob):
         e = self.members[(name, type)]
@@ -42,8 +43,8 @@ class Pres:
             if self.end > len(self.data):
                 self.data += bytes(((self.end + 0x1F) & ~0x1F) - len(self.data))
         else:
-            self.data[off + len(blob):off + size] = bytes(size - len(blob))
-        self.data[off:off + len(blob)] = blob
+            self.data[off + len(blob) : off + size] = bytes(size - len(blob))
+        self.data[off : off + len(blob)] = blob
         struct.pack_into("<2I", self.data, e, off, len(blob))
 
     def build(self):

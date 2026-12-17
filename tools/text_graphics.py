@@ -8,6 +8,7 @@ row, the shadow's colour and offset); `render()` sets the English text in the sa
 measured style; `wimg.quantize` gives it a new palette. The texture keeps its size, so Pres.set writes it in place.
 SPEC lists the banners: member name -> English text (and a few per-banner tweaks).
 """
+
 import hashlib
 import json
 import os
@@ -21,11 +22,13 @@ import wimg
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "graphics")
-FONTS = {"humming_m": "/Volumes/SSD/larsen/Fonts-Uninstalled/FOT-HummingStd-M.otf",
-         "humming": "/Volumes/SSD/larsen/Fonts-Uninstalled/FOT-HummingStd-E.otf",  # the game's own typeface, extra bold
-         "round": "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf",
-         "black": "/System/Library/Fonts/Supplemental/Arial Black.ttf",
-         "impact": "/System/Library/Fonts/Supplemental/Impact.ttf"}
+FONTS = {
+    "humming_m": "/Volumes/SSD/larsen/Fonts-Uninstalled/FOT-HummingStd-M.otf",
+    "humming": "/Volumes/SSD/larsen/Fonts-Uninstalled/FOT-HummingStd-E.otf",  # the game's own typeface, extra bold
+    "round": "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf",
+    "black": "/System/Library/Fonts/Supplemental/Arial Black.ttf",
+    "impact": "/System/Library/Fonts/Supplemental/Impact.ttf",
+}
 
 # name -> dict(text, font, lines, squeeze (narrowest horizontal squeeze), bold (stroke px), dx, dy)
 SPEC = {
@@ -39,59 +42,280 @@ SPEC = {
     "pp_result_lose": dict(kind="pill", text="LOSE", box=(12, 7, 148, 49)),
     "pp_result_tie": dict(kind="pill", text="TIE", box=(12, 7, 148, 49)),
     # the wrist-strap warning shown at start-up
-    "strap_text01": dict(kind="lines", bg=(248, 248, 248),
-                         lines=[[("Make sure there are no people", (103, 103, 103))], [("or objects around you.", (103, 103, 103))]]),
-    "strap_text02": dict(kind="lines", bg=(248, 248, 248), lines=[
-        [("Put on the strap and tighten the ", (1, 160, 182)), ("stopper", (177, 8, 0)), (".", (1, 160, 182))],
-        [("Grip firmly; do not let go or throw it.", (1, 160, 182))],
-        [("We recommend using a Wii Remote Jacket.", (1, 160, 182))]]),
-    "menu_gameselect_button_order": dict(kind="plate", text="ALL\nCLEAR!", box=(13, 14, 51, 44), clear=(6, 12, 58, 46), ink=(110, 40, 0),
-                                         ring=(255, 238, 180), W=1),
-    "sommelier_logo": dict(kind="glow", text="Recommended Games", box=(80, 5, 560, 50), clear=(60, 0, 580, 56), colors=((250, 250, 235), (222, 222, 160)),
-                           font="/Volumes/SSD/larsen/Fonts-Uninstalled/SF-Pro-Rounded-Light.otf"),
-    "sommelier_logo_s": dict(kind="glow", text="Sommelier's Picks", box=(52, 4, 250, 27), colors=((250, 250, 235), (222, 222, 160)),
-                             font="/Volumes/SSD/larsen/Fonts-Uninstalled/SF-Pro-Rounded-Light.otf"),
-    "manual_502_2p3p": dict(kind="shot", items=[  # the Dotch "How to Play" picture
-        dict(erase=(80, 19, 182, 32), src=77, box=(84, 20, 176, 31), text="Which gets more hits?", fill=(235, 235, 235),
-             outline=(40, 40, 40), stroke=1),
-        dict(erase=(92, 47, 163, 63), src=78, box=(96, 48, 160, 62), text='"Tokyo Eats"', fill=(30, 30, 30), font="humming"),
-        dict(erase=(92, 95, 163, 112), src=78, box=(96, 98, 160, 111), text='"Osaka Eats"', fill=(30, 30, 30), font="humming"),
-        dict(erase=(20, 149, 80, 159), src=84, box=(22, 150, 76, 158), text="Lv.1 Clear Goal", fill=(235, 150, 25),
-             outline=(60, 35, 0), stroke=1),
-        dict(erase=(20, 160, 70, 171), src=84, box=(22, 161, 66, 169), text="3 more to go", fill=(230, 230, 230),
-             outline=(30, 30, 30), stroke=1)]),
-    "manual_502_4p_01": dict(kind="shot", items=[
-        dict(erase=(50, 12, 114, 21), src=46, box=(52, 13, 111, 20), text="Which gets more hits?", fill=(235, 235, 235),
-             outline=(40, 40, 40), stroke=1),
-        dict(erase=(13, 99, 50, 107), src=52, box=(14, 100, 49, 106), text="Lv.1 Clear Goal", fill=(235, 150, 25),
-             outline=(60, 35, 0), stroke=1),
-        dict(erase=(13, 107, 50, 115), src=52, box=(14, 108, 41, 114), text="3 more to go", fill=(230, 230, 230),
-             outline=(30, 30, 30), stroke=1),
-        dict(erase=(46, 31, 116, 44), src=38, box=(50, 32, 112, 43), text='"I\'m hopeless"', fill=(30, 30, 30), font="humming"),
-        dict(erase=(46, 63, 114, 74), src=44, box=(48, 64, 112, 73), text='"He\'s hopeless"', fill=(30, 30, 30), font="humming")]),
-    "manual_502_4p_02": dict(kind="shot", items=[
-        dict(erase=(50, 12, 114, 21), src=46, box=(52, 13, 111, 20), text="Which gets more hits?", fill=(235, 235, 235),
-             outline=(40, 40, 40), stroke=1),
-        dict(erase=(13, 99, 50, 107), src=52, box=(14, 100, 49, 106), text="Lv.1 Clear Goal", fill=(235, 150, 25),
-             outline=(60, 35, 0), stroke=1),
-        dict(erase=(13, 107, 50, 115), src=52, box=(14, 108, 41, 114), text="2 more to go", fill=(230, 230, 230),
-             outline=(30, 30, 30), stroke=1),
-        dict(erase=(46, 31, 115, 43), src=44, box=(48, 32, 112, 42), text='"I\'m done for"', fill=(30, 30, 30), font="humming"),
-        dict(erase=(34, 63, 125, 74), src="row", box=(38, 64, 121, 73), text='"He\'s done for"', fill=(30, 30, 30), font="humming")]),
-    "manual_502_5p": dict(kind="shot", items=[
-        dict(erase=(64, 20, 192, 32), src=62, box=(67, 21, 188, 31), text="Analyzing hits...", fill=(225, 230, 220)),
-        dict(erase=(18, 36, 190, 49), src="row", box=(20, 37, 160, 47), text='"Back to elementary school"', fill=(30, 25, 20), font="humming"),
-        dict(erase=(195, 41, 239, 50), src="row", box=(197, 42, 237, 49), text="140,000hit", fill=(130, 20, 10)),
-        dict(erase=(18, 100, 190, 113), src="row", box=(20, 101, 160, 111), text='"Back to middle school"', fill=(30, 25, 20), font="humming"),
-        dict(erase=(195, 104, 239, 113), src="row", box=(197, 105, 237, 112), text="460,000hit", fill=(130, 20, 10)),
-        dict(erase=(18, 48, 234, 61), src="dark", box=(19, 49, 232, 59), text="Most who want to go back to elementary", fill=(85, 75, 70), align="left"),
-        dict(erase=(18, 61, 234, 74), src="dark", box=(19, 62, 232, 72), text="school say the memories remain so fondly.", fill=(85, 75, 70), align="left"),
-        dict(erase=(18, 73, 219, 86), src="dark", box=(19, 74, 232, 84), text="Field trips, sports days and carefree play", fill=(85, 75, 70), align="left"),
-        dict(erase=(18, 84, 219, 97), src="dark", box=(19, 85, 232, 95), text="with friends stay vivid, perhaps only then.", fill=(85, 75, 70), align="left"),
-        dict(erase=(18, 112, 238, 125), src="dark", box=(19, 113, 232, 123), text="Compared with elementary school, the keywords", fill=(85, 75, 70), align="left"),
-        dict(erase=(18, 125, 238, 138), src="dark", box=(19, 126, 232, 136), text="unique to middle school are club activities and", fill=(85, 75, 70), align="left"),
-        dict(erase=(18, 137, 238, 150), src="dark", box=(19, 138, 232, 148), text="first love. Many said they want to do it all", fill=(85, 75, 70), align="left"),
-        dict(erase=(18, 147, 238, 160), src="dark", box=(19, 148, 232, 158), text="again properly, or do what they couldn't then.", fill=(85, 75, 70), align="left")]),
+    "strap_text01": dict(
+        kind="lines",
+        bg=(248, 248, 248),
+        lines=[[("Make sure there are no people", (103, 103, 103))], [("or objects around you.", (103, 103, 103))]],
+    ),
+    "strap_text02": dict(
+        kind="lines",
+        bg=(248, 248, 248),
+        lines=[
+            [("Put on the strap and tighten the ", (1, 160, 182)), ("stopper", (177, 8, 0)), (".", (1, 160, 182))],
+            [("Grip firmly; do not let go or throw it.", (1, 160, 182))],
+            [("We recommend using a Wii Remote Jacket.", (1, 160, 182))],
+        ],
+    ),
+    "menu_gameselect_button_order": dict(
+        kind="plate",
+        text="ALL\nCLEAR!",
+        box=(13, 14, 51, 44),
+        clear=(6, 12, 58, 46),
+        ink=(110, 40, 0),
+        ring=(255, 238, 180),
+        W=1,
+    ),
+    "sommelier_logo": dict(
+        kind="glow",
+        text="Recommended Games",
+        box=(80, 5, 560, 50),
+        clear=(60, 0, 580, 56),
+        colors=((250, 250, 235), (222, 222, 160)),
+        font="/Volumes/SSD/larsen/Fonts-Uninstalled/SF-Pro-Rounded-Light.otf",
+    ),
+    "sommelier_logo_s": dict(
+        kind="glow",
+        text="Sommelier's Picks",
+        box=(52, 4, 250, 27),
+        colors=((250, 250, 235), (222, 222, 160)),
+        font="/Volumes/SSD/larsen/Fonts-Uninstalled/SF-Pro-Rounded-Light.otf",
+    ),
+    "manual_502_2p3p": dict(
+        kind="shot",
+        items=[  # the Dotch "How to Play" picture
+            dict(
+                erase=(80, 19, 182, 32),
+                src=77,
+                box=(84, 20, 176, 31),
+                text="Which gets more hits?",
+                fill=(235, 235, 235),
+                outline=(40, 40, 40),
+                stroke=1,
+            ),
+            dict(
+                erase=(92, 47, 163, 63),
+                src=78,
+                box=(96, 48, 160, 62),
+                text='"Tokyo Eats"',
+                fill=(30, 30, 30),
+                font="humming",
+            ),
+            dict(
+                erase=(92, 95, 163, 112),
+                src=78,
+                box=(96, 98, 160, 111),
+                text='"Osaka Eats"',
+                fill=(30, 30, 30),
+                font="humming",
+            ),
+            dict(
+                erase=(20, 149, 80, 159),
+                src=84,
+                box=(22, 150, 76, 158),
+                text="Lv.1 Clear Goal",
+                fill=(235, 150, 25),
+                outline=(60, 35, 0),
+                stroke=1,
+            ),
+            dict(
+                erase=(20, 160, 70, 171),
+                src=84,
+                box=(22, 161, 66, 169),
+                text="3 more to go",
+                fill=(230, 230, 230),
+                outline=(30, 30, 30),
+                stroke=1,
+            ),
+        ],
+    ),
+    "manual_502_4p_01": dict(
+        kind="shot",
+        items=[
+            dict(
+                erase=(50, 12, 114, 21),
+                src=46,
+                box=(52, 13, 111, 20),
+                text="Which gets more hits?",
+                fill=(235, 235, 235),
+                outline=(40, 40, 40),
+                stroke=1,
+            ),
+            dict(
+                erase=(13, 99, 50, 107),
+                src=52,
+                box=(14, 100, 49, 106),
+                text="Lv.1 Clear Goal",
+                fill=(235, 150, 25),
+                outline=(60, 35, 0),
+                stroke=1,
+            ),
+            dict(
+                erase=(13, 107, 50, 115),
+                src=52,
+                box=(14, 108, 41, 114),
+                text="3 more to go",
+                fill=(230, 230, 230),
+                outline=(30, 30, 30),
+                stroke=1,
+            ),
+            dict(
+                erase=(46, 31, 116, 44),
+                src=38,
+                box=(50, 32, 112, 43),
+                text='"I\'m hopeless"',
+                fill=(30, 30, 30),
+                font="humming",
+            ),
+            dict(
+                erase=(46, 63, 114, 74),
+                src=44,
+                box=(48, 64, 112, 73),
+                text='"He\'s hopeless"',
+                fill=(30, 30, 30),
+                font="humming",
+            ),
+        ],
+    ),
+    "manual_502_4p_02": dict(
+        kind="shot",
+        items=[
+            dict(
+                erase=(50, 12, 114, 21),
+                src=46,
+                box=(52, 13, 111, 20),
+                text="Which gets more hits?",
+                fill=(235, 235, 235),
+                outline=(40, 40, 40),
+                stroke=1,
+            ),
+            dict(
+                erase=(13, 99, 50, 107),
+                src=52,
+                box=(14, 100, 49, 106),
+                text="Lv.1 Clear Goal",
+                fill=(235, 150, 25),
+                outline=(60, 35, 0),
+                stroke=1,
+            ),
+            dict(
+                erase=(13, 107, 50, 115),
+                src=52,
+                box=(14, 108, 41, 114),
+                text="2 more to go",
+                fill=(230, 230, 230),
+                outline=(30, 30, 30),
+                stroke=1,
+            ),
+            dict(
+                erase=(46, 31, 115, 43),
+                src=44,
+                box=(48, 32, 112, 42),
+                text='"I\'m done for"',
+                fill=(30, 30, 30),
+                font="humming",
+            ),
+            dict(
+                erase=(34, 63, 125, 74),
+                src="row",
+                box=(38, 64, 121, 73),
+                text='"He\'s done for"',
+                fill=(30, 30, 30),
+                font="humming",
+            ),
+        ],
+    ),
+    "manual_502_5p": dict(
+        kind="shot",
+        items=[
+            dict(
+                erase=(64, 20, 192, 32), src=62, box=(67, 21, 188, 31), text="Analyzing hits...", fill=(225, 230, 220)
+            ),
+            dict(
+                erase=(18, 36, 190, 49),
+                src="row",
+                box=(20, 37, 160, 47),
+                text='"Back to elementary school"',
+                fill=(30, 25, 20),
+                font="humming",
+            ),
+            dict(erase=(195, 41, 239, 50), src="row", box=(197, 42, 237, 49), text="140,000hit", fill=(130, 20, 10)),
+            dict(
+                erase=(18, 100, 190, 113),
+                src="row",
+                box=(20, 101, 160, 111),
+                text='"Back to middle school"',
+                fill=(30, 25, 20),
+                font="humming",
+            ),
+            dict(
+                erase=(195, 104, 239, 113), src="row", box=(197, 105, 237, 112), text="460,000hit", fill=(130, 20, 10)
+            ),
+            dict(
+                erase=(18, 48, 234, 61),
+                src="dark",
+                box=(19, 49, 232, 59),
+                text="Most who want to go back to elementary",
+                fill=(85, 75, 70),
+                align="left",
+            ),
+            dict(
+                erase=(18, 61, 234, 74),
+                src="dark",
+                box=(19, 62, 232, 72),
+                text="school say the memories remain so fondly.",
+                fill=(85, 75, 70),
+                align="left",
+            ),
+            dict(
+                erase=(18, 73, 219, 86),
+                src="dark",
+                box=(19, 74, 232, 84),
+                text="Field trips, sports days and carefree play",
+                fill=(85, 75, 70),
+                align="left",
+            ),
+            dict(
+                erase=(18, 84, 219, 97),
+                src="dark",
+                box=(19, 85, 232, 95),
+                text="with friends stay vivid, perhaps only then.",
+                fill=(85, 75, 70),
+                align="left",
+            ),
+            dict(
+                erase=(18, 112, 238, 125),
+                src="dark",
+                box=(19, 113, 232, 123),
+                text="Compared with elementary school, the keywords",
+                fill=(85, 75, 70),
+                align="left",
+            ),
+            dict(
+                erase=(18, 125, 238, 138),
+                src="dark",
+                box=(19, 126, 232, 136),
+                text="unique to middle school are club activities and",
+                fill=(85, 75, 70),
+                align="left",
+            ),
+            dict(
+                erase=(18, 137, 238, 150),
+                src="dark",
+                box=(19, 138, 232, 148),
+                text="first love. Many said they want to do it all",
+                fill=(85, 75, 70),
+                align="left",
+            ),
+            dict(
+                erase=(18, 147, 238, 160),
+                src="dark",
+                box=(19, 148, 232, 158),
+                text="again properly, or do what they couldn't then.",
+                fill=(85, 75, 70),
+                align="left",
+            ),
+        ],
+    ),
     "san_text": dict(kind="blank"),  # the honorific さん after player names
     "t_shun": dict(kind="compose", parts=[("badge", 1, 121, "HOT"), ("thin", 141, 413, "SEARCH")]),
     "t_shun_2": dict(kind="compose", shadow_of="t_shun"),
@@ -171,7 +395,7 @@ def style(img):
         return tuple(sum(px[x, y][i] for x, y in ps) / len(ps) for i in range(4))
 
     rings = [mean(p) if p else None for p in pts]
-    deep = [q for p in pts[max(1, int(top * 0.6)):] for q in p]
+    deep = [q for p in pts[max(1, int(top * 0.6)) :] for q in p]
     fill_all = mean(deep)
     W = top
     for k in range(1, top + 1):
@@ -181,13 +405,17 @@ def style(img):
     W = max(1, min(W, 6))
     # fill gradient: median colour per row of the pixels deeper than the outline, smoothed down the rows
     byrow = {}
-    for p in pts[min(W + 2, top):]:
+    for p in pts[min(W + 2, top) :]:
         for x, y in p:
             byrow.setdefault(y, []).append(px[x, y][:3])
     rows = {y: tuple(sorted(c[i] for c in cs)[len(cs) // 2] for i in range(3)) for y, cs in byrow.items()}
     ys = sorted(rows)
-    sm = {y: tuple(sum(rows[k][i] for k in ys if abs(k - y) <= 5) / len([k for k in ys if abs(k - y) <= 5]) for i in range(3))
-          for y in ys}
+    sm = {
+        y: tuple(
+            sum(rows[k][i] for k in ys if abs(k - y) <= 5) / len([k for k in ys if abs(k - y) <= 5]) for i in range(3)
+        )
+        for y in ys
+    }
     # shadow: translucent pixels outside the mask
     n = sa = 0
     col = [0, 0, 0]
@@ -287,17 +515,29 @@ def plate(img, spec):
     x0, y0, x1, y1 = spec["box"]
     out = img.copy()
     px = out.load()
-    cx0, cy0, cx1, cy1 = spec.get("clear", spec["box"])  # the lettering may be set in a smaller box than it is erased from
+    cx0, cy0, cx1, cy1 = spec.get(
+        "clear", spec["box"]
+    )  # the lettering may be set in a smaller box than it is erased from
     if spec.get("inpaint"):
         # the plate has a magnifier behind the lettering: erase only the dark lettering and its white outline, then
         # fill those pixels from their neighbours so the lens and handle stay intact
         mask = {(x, y) for x in range(cx0, cx1) for y in range(cy0, cy1) if sum(px[x, y][:3]) < 330}
-        mask = {(x + i, y + j) for x, y in mask for i in range(-2, 3) for j in range(-2, 3)
-                if cx0 <= x + i < cx1 and cy0 <= y + j < cy1}
+        mask = {
+            (x + i, y + j)
+            for x, y in mask
+            for i in range(-2, 3)
+            for j in range(-2, 3)
+            if cx0 <= x + i < cx1 and cy0 <= y + j < cy1
+        }
         while mask:
             done = {}
             for x, y in mask:
-                ns = [px[x + i, y + j] for i in (-1, 0, 1) for j in (-1, 0, 1) if (x + i, y + j) not in mask and 0 <= x + i < out.width and 0 <= y + j < out.height]
+                ns = [
+                    px[x + i, y + j]
+                    for i in (-1, 0, 1)
+                    for j in (-1, 0, 1)
+                    if (x + i, y + j) not in mask and 0 <= x + i < out.width and 0 <= y + j < out.height
+                ]
                 if ns:
                     done[(x, y)] = tuple(sum(n[k] for n in ns) // len(ns) for k in range(4))
             for p, c in done.items():
@@ -313,8 +553,15 @@ def plate(img, spec):
     rows = spec["text"].split("\n")  # one line per equal slice of the box
     for i, line in enumerate(rows):
         ya, yb = y0 + (y1 - y0) * i // len(rows), y0 + (y1 - y0) * (i + 1) // len(rows)
-        st = dict(box=(x0, ya, x1, yb), ibox=(x0, ya, x1, yb), W=W, size=img.size, shadow=None,
-                  rings=[tuple(ring) + (255,)] * W, rows={ya: ink, yb: ink})
+        st = dict(
+            box=(x0, ya, x1, yb),
+            ibox=(x0, ya, x1, yb),
+            W=W,
+            size=img.size,
+            shadow=None,
+            rings=[tuple(ring) + (255,)] * W,
+            rows={ya: ink, yb: ink},
+        )
         out.alpha_composite(render(st, line, spec.get("font", "humming"), spec.get("squeeze", 0.85), 0))
     return out
 
@@ -427,7 +674,9 @@ def pill(img, spec):
                 if a:
                     fp[x, y] = px[x, y][:3] + (a,)
     st = style(fake)
-    out.alpha_composite(render(st, spec["text"], spec.get("font", "humming"), spec.get("squeeze", 0.85), spec.get("bold")))
+    out.alpha_composite(
+        render(st, spec["text"], spec.get("font", "humming"), spec.get("squeeze", 0.85), spec.get("bold"))
+    )
     return out
 
 
@@ -440,13 +689,17 @@ def shot(img, spec):
     for it in spec["items"]:
         x0, y0, x1, y1 = it["erase"]
         for y in range(y0, y1):
-            if it["src"] == "dark":  # text on a picture: only the dark pixels (and a 1 px halo) become the row's background
+            if (
+                it["src"] == "dark"
+            ):  # text on a picture: only the dark pixels (and a 1 px halo) become the row's background
                 lum = lambda c: (c[0] * 3 + c[1] * 6 + c[2]) // 10
                 row = [px[x, y] for x in range(x0, x1)]
                 lit = [c for c in row if lum(c) >= 200] or row
                 c = tuple(sum(v[i] for v in lit) // len(lit) for i in range(4))
                 for x in range(x0, x1):
-                    if lum(dark0[x, y]) < 180 or any(lum(dark0[xx, yy]) < 160 for xx in (x - 1, x + 1) for yy in (y - 1, y, y + 1)):
+                    if lum(dark0[x, y]) < 180 or any(
+                        lum(dark0[xx, yy]) < 160 for xx in (x - 1, x + 1) for yy in (y - 1, y, y + 1)
+                    ):
                         px[x, y] = c
                 continue
             if it["src"] == "row":  # no clean column: the brightest pixels of the row are its background
@@ -472,8 +725,14 @@ def shot(img, spec):
         lay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         d = ImageDraw.Draw(lay)
         stroke = it.get("stroke", 0) * k
-        d.text((-l if it.get("align") == "left" else (w - (r - l)) // 2 - l, (h - (b - t)) // 2 - t), it["text"], font=font, fill=it["fill"] + (255,),
-               stroke_width=stroke, stroke_fill=it.get("outline", (0, 0, 0)) + (255,))
+        d.text(
+            (-l if it.get("align") == "left" else (w - (r - l)) // 2 - l, (h - (b - t)) // 2 - t),
+            it["text"],
+            font=font,
+            fill=it["fill"] + (255,),
+            stroke_width=stroke,
+            stroke_fill=it.get("outline", (0, 0, 0)) + (255,),
+        )
         out.alpha_composite(lay.resize((bx1 - bx0, by1 - by0), Image.LANCZOS), (bx0, by0))
     return out
 
@@ -485,7 +744,7 @@ def build(files, names=None):
     seen = {}
     for rel in text.res_files(files):
         p = text.load(os.path.join(files, rel))
-        for (n, t) in p.members:
+        for n, t in p.members:
             if t != "wimg" or n not in want:
                 continue
             blob = p.get(n, t)
@@ -582,7 +841,9 @@ def build(files, names=None):
             nidx, npal = wimg.quantize(out, len(pal))
             fn = f"{n}-{key[:6]}.wimg"
             open(os.path.join(OUT, fn), "wb").write(wimg.encode(blob, nidx, npal))
-            out.save(os.path.join(OUT, "preview", fn.replace(".wimg", ".png"))) if os.path.isdir(os.path.join(OUT, "preview")) else None
+            out.save(os.path.join(OUT, "preview", fn.replace(".wimg", ".png"))) if os.path.isdir(
+                os.path.join(OUT, "preview")
+            ) else None
             print(fn, spec["text"], "W", st["W"])
     for (n, key), rels in seen.items():
         index[f"{n}-{key[:6]}"] = dict(name=n, orig=key, archives=rels)

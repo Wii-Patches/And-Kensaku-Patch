@@ -1,6 +1,7 @@
 """English Word Chain: put the stages of quiz/shiritori.json (tools/shiritori_gen.py) into upd/Puzzle.tr2.
 Each stage keeps its layout (109_SHIRITORI_FIELDnnn); the cards, their readings (read out by the helper calls), the
 hint title, the hit count of every card combination (KUMI/HITS) and the quota (NORMA) are replaced."""
+
 import json
 import os
 

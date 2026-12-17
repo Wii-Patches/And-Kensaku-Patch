@@ -4,6 +4,7 @@ The 80 stages' layouts (109_SHIRITORI_FIELDnnn in upd/Puzzle.tr2) stay as they a
 (shiritori_solve.py fills the layout from shiritori_phrases.txt) and a search hit count for every phrase the cards can
 make: all ordered pairs, plus the three- and four-card lines the layout has. A stage's quota (NORMA) is what its layout scores.
 Counts come from tools/andkensaku_hits.py (Google through SerpApi with SERPAPI_KEY, else Wikipedia), cached in the third argument."""
+
 import itertools
 import json
 import os
@@ -50,7 +51,7 @@ def lines(field):
 
 
 def sub_lines(run):
-    return [run[i:i + n] for n in (2, 3, 4) for i in range(len(run) - n + 1)]
+    return [run[i : i + n] for n in (2, 3, 4) for i in range(len(run) - n + 1)]
 
 
 def combos(field, ids):
@@ -74,10 +75,23 @@ def main(files, out, cache=None):
         for c in combos(s["field"], ids):
             kumi.append(c)
             counts.append(hits[" ".join(word[i] for i in c)] if c[::-1] not in kumi else 0)
-        score = sum(from_g16(g16(n)) for c, n in zip(kumi, counts)
-                    if any(c == sub for run in lines(s["field"]) for sub in sub_lines(run)))
-        result.append({"n": s["n"], "title": title, "hub": s["hub"], "field": s["field"], "cards": [word[i] for i in ids], "kumi": kumi,
-                       "hits": [g16(n) for n in counts], "norma": score})
+        score = sum(
+            from_g16(g16(n))
+            for c, n in zip(kumi, counts)
+            if any(c == sub for run in lines(s["field"]) for sub in sub_lines(run))
+        )
+        result.append(
+            {
+                "n": s["n"],
+                "title": title,
+                "hub": s["hub"],
+                "field": s["field"],
+                "cards": [word[i] for i in ids],
+                "kumi": kumi,
+                "hits": [g16(n) for n in counts],
+                "norma": score,
+            }
+        )
         hits.save()
         print(s["n"], title, [word[i] for i in ids], score, flush=True)
     with open(out, "w", encoding="utf-8") as f:

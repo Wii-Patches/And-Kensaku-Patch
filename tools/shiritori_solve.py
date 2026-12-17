@@ -2,6 +2,7 @@
     python3 tools/shiritori_solve.py <shiri.json>   # prints a solution per stage
 The layouts come from the disc's Puzzle.tr2 (109_SHIRITORI_FIELDnnn): cards are numbered, a number can fill several cells,
 and every pair of neighbouring cells (left to right, top to bottom) must read as an English phrase."""
+
 import collections
 import json
 import os
@@ -54,7 +55,11 @@ def solve(field, pairs, banned=(), rng=None, tries=2000, use=None):
     order = [max(ids, key=lambda i: deg[i])]
     while len(order) < len(ids):
         rest = [i for i in ids if i not in order]
-        order.append(max(rest, key=lambda i: (sum(1 for a, b in E if (a == i and b in order) or (b == i and a in order)), deg[i])))
+        order.append(
+            max(
+                rest, key=lambda i: (sum(1 for a, b in E if (a == i and b in order) or (b == i and a in order)), deg[i])
+            )
+        )
     assign = {}
     budget = [tries * 50]
 

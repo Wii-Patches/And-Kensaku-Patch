@@ -6,6 +6,7 @@ The English quiz questions in quiz/ (from yawfc, tools/andkensaku_quiz.py) go in
 phrase translations. Writes every changed game file to <out dir>/files/<path> (the Riivolution file tree), then links in the rest
 of the disc as <out dir>/disc/ so Dolphin can boot <out dir>/disc/sys/main.dol and wit can pack it.
 """
+
 import os
 import shutil
 import struct
@@ -35,7 +36,11 @@ def update_files(files, out, offline=False):
     upd = {n: open(os.path.join(files, "upd", n + ".tr2"), "rb").read() for n in text.UPD}
     size = {n: len(d) for n, d in upd.items()}
     quiz = os.path.join(ROOT, "quiz")
-    qfiles = [os.path.join(quiz, f) for f in sorted(os.listdir(quiz)) if f.endswith(".json") and f not in ("hits.json", "shiritori.json", "crossword.json", "kana.json")]
+    qfiles = [
+        os.path.join(quiz, f)
+        for f in sorted(os.listdir(quiz))
+        if f.endswith(".json") and f not in ("hits.json", "shiritori.json", "crossword.json", "kana.json")
+    ]
     tmp = os.path.join(out, "quiz")
     andkensaku_quiz.run(os.path.join(files, "upd"), tmp, qfiles, offline)
     upd["Phrase"] = open(os.path.join(tmp, "Phrase.tr2"), "rb").read()
@@ -85,19 +90,19 @@ def patch_dol(data):
     i = data.find(b"https://")
     while i >= 0:
         end = data.index(0, i)
-        data[i:end] = b"http://" + data[i + 8:end] + b"\0"
+        data[i:end] = b"http://" + data[i + 8 : end] + b"\0"
         i = data.find(b"https://", i + 1)
     # ezNumGetStrEx (number to text) asks a stub, 0x8001cba0 ("li r3, 0; blr"), which number style to use: 0 gives
     # Japanese 4-digit groups with 万/億 units, 1 gives the "1,234,567" style (K/M/G when too wide) the code already has
-    if len(data) < 0xe4:
+    if len(data) < 0xE4:
         return bytes(data)
     off = struct.unpack(">18I", data[:72])
     vaddr = struct.unpack(">18I", data[0x48:0x90])
-    size = struct.unpack(">18I", data[0x90:0xd8])
+    size = struct.unpack(">18I", data[0x90:0xD8])
     for k in range(18):
         if size[k] and vaddr[k] <= NUMBER_STYLE < vaddr[k] + size[k]:
             o = off[k] + NUMBER_STYLE - vaddr[k]
-            if bytes(data[o:o + 8]) in (b"\x38\x60\x00\x00\x4e\x80\x00\x20", b"\x38\x60\x00\x01\x4e\x80\x00\x20"):
+            if bytes(data[o : o + 8]) in (b"\x38\x60\x00\x00\x4e\x80\x00\x20", b"\x38\x60\x00\x01\x4e\x80\x00\x20"):
                 data[o + 3] = 1
     return inject_pad(bytes(data))
 
@@ -105,12 +110,12 @@ def patch_dol(data):
 def inject_pad(data):
     """Add the Classic Controller code (pad/classic.S, built into pad_blob) as a new text section at 0x80001820 and hook it
     in: a Classic Controller then presses the Wii Remote's buttons and its sticks move the pointer."""
-    if len(data) < 0xe4:
+    if len(data) < 0xE4:
         return data
     data = bytearray(data)
     off = list(struct.unpack(">18I", data[:72]))
     vaddr = list(struct.unpack(">18I", data[0x48:0x90]))
-    size = list(struct.unpack(">18I", data[0x90:0xd8]))
+    size = list(struct.unpack(">18I", data[0x90:0xD8]))
 
     def file_offset(a):
         for k in range(18):
@@ -122,7 +127,7 @@ def inject_pad(data):
         o = file_offset(site)
         if o is None:
             return bytes(data)
-        word = struct.unpack(">I", data[o:o + 4])[0]
+        word = struct.unpack(">I", data[o : o + 4])[0]
         if word == 0x48000000 | ((stub - site) & 0x3FFFFFC):
             return bytes(data)  # already patched
         assert word == original, f"unexpected code at {site:#x}: {word:#x}"
@@ -130,15 +135,17 @@ def inject_pad(data):
     code = pad_blob.CODE + b"\0" * (-len(pad_blob.CODE) % 0x20)
     slot = next(k for k in range(7) if not size[k])
     end = pad_blob.ADDRESS + len(code)
-    assert end <= 0x80003000 and all(not size[k] or vaddr[k] >= end or vaddr[k] + size[k] <= pad_blob.ADDRESS for k in range(18))
+    assert end <= 0x80003000 and all(
+        not size[k] or vaddr[k] >= end or vaddr[k] + size[k] <= pad_blob.ADDRESS for k in range(18)
+    )
     data += b"\0" * (-len(data) % 0x20)
     off[slot], vaddr[slot], size[slot] = len(data), pad_blob.ADDRESS, len(code)
     data += code
     data[:72] = struct.pack(">18I", *off)
     data[0x48:0x90] = struct.pack(">18I", *vaddr)
-    data[0x90:0xd8] = struct.pack(">18I", *size)
+    data[0x90:0xD8] = struct.pack(">18I", *size)
     for o, w in sites.items():
-        data[o:o + 4] = struct.pack(">I", w)
+        data[o : o + 4] = struct.pack(">I", w)
     return bytes(data)
 
 

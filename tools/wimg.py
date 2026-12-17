@@ -7,6 +7,7 @@ The palette is NOT RGBA8888 entries. It is two planes of 16-bit pairs, one pair 
 plane 1 is (G, R), plane 2 is (A, B). Reading it as RGBA8888 gives garbage colours (green/purple fringes) and a
 wrong alpha ramp on anti-aliased text.
 """
+
 import struct
 
 from PIL import Image
@@ -34,7 +35,9 @@ def decode(b):
                 p += 64
         return img, None, None
     tw, th, n = TILE[fmt]
-    pal = [(b[poff + 2 * i + 1], b[poff + 2 * i], b[poff + 2 * n + 2 * i + 1], b[poff + 2 * n + 2 * i]) for i in range(n)]
+    pal = [
+        (b[poff + 2 * i + 1], b[poff + 2 * i], b[poff + 2 * n + 2 * i + 1], b[poff + 2 * n + 2 * i]) for i in range(n)
+    ]
     idx = [[0] * w for _ in range(h)]
     p = 0
     for ty in range(0, h, th):
@@ -63,10 +66,10 @@ def encode(template, idx, pal):
                     pix.append(idx[ty + j][tx + i])
     if fmt == 1:
         pix = bytearray((pix[i] << 4) | pix[i + 1] for i in range(0, len(pix), 2))
-    out[off:off + len(pix)] = pix
+    out[off : off + len(pix)] = pix
     for i, (r, g, b, a) in enumerate(pal):
-        out[poff + 2 * i:poff + 2 * i + 2] = bytes((g, r))
-        out[poff + 2 * n + 2 * i:poff + 2 * n + 2 * i + 2] = bytes((a, b))
+        out[poff + 2 * i : poff + 2 * i + 2] = bytes((g, r))
+        out[poff + 2 * n + 2 * i : poff + 2 * n + 2 * i + 2] = bytes((a, b))
     return bytes(out)
 
 
@@ -74,7 +77,7 @@ def quantize(rgba, colors):
     """RGBA image -> (indices[h][w], palette) with at most `colors` entries; index 0 is fully transparent."""
     q = rgba.quantize(colors=colors, method=Image.Quantize.LIBIMAGEQUANT, dither=Image.Dither.NONE)
     flat = q.getpalette("RGBA")
-    pal = [tuple(flat[4 * i:4 * i + 4]) for i in range(len(flat) // 4)]
+    pal = [tuple(flat[4 * i : 4 * i + 4]) for i in range(len(flat) // 4)]
     pal += [(0, 0, 0, 0)] * (colors - len(pal))
     w, h = rgba.size
     qp = q.load()

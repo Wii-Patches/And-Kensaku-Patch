@@ -8,6 +8,7 @@ Each distinct Japanese string appears once per table; "at" is where it first occ
 the string as it is, and "<empty>" makes it an empty string. Keep the game's placeholders: ｱ ｲ ｳ ｺ ｻ ｼ ｧ (values and names), ㌫...ﾀ (highlight),
 ㌢ ㌔ (game names), ​ (line-break hint); \n is a line break.
 """
+
 import json
 import os
 import re
@@ -22,9 +23,15 @@ SKIP = {
     "ID000_tvm_user_dic",  # the kana input method's user dictionary
     "ID000_share_jp_hyphenation",  # Japanese line-breaking rules
     "ID504_crossword_char",  # kana for the crossword grid
-    "ID109_shiritori_stages", "ID109_shiritori_stage003",  # kana word-chain puzzles
-    "Burari_Manual", "Elicitation", "ID901_title_text", "IDuser_yui_text", "Sample2_2",
-    "Sample_VarrayText.noxls", "test_ticker_text",
+    "ID109_shiritori_stages",
+    "ID109_shiritori_stage003",  # kana word-chain puzzles
+    "Burari_Manual",
+    "Elicitation",
+    "ID901_title_text",
+    "IDuser_yui_text",
+    "Sample2_2",
+    "Sample_VarrayText.noxls",
+    "test_ticker_text",
 }
 JP = re.compile(r"[぀-ヿ㐀-鿿！-ﾟ]")
 
@@ -42,7 +49,7 @@ def load(path):
 
 
 def tables(p):
-    for (name, typ) in p.members:
+    for name, typ in p.members:
         if typ == "tr2" and name not in SKIP and p.get(name, typ):
             yield name
 
@@ -60,9 +67,17 @@ PUZZLE_SKIP = re.compile(r"^(?!\w*_(NAME|WORD_GENRE)$)")
 UPD_SKIPS = {"Puzzle": PUZZLE_SKIP}
 # Sign.dat holds an HMAC-SHA1 of each full-size file, in UPD order, keyed with the words at 0x804a00a0 in
 # main.dol XORed with 95**5 (wordUpdateCheckSignature).
-SIGN_KEYS = [bytes.fromhex(k) for k in (
-    "364a80662b0ce163a0823662de3c8ed1", "c66eb6aa7bbceacb120c1562800ad087", "0b12eec869fecf48f9bb91c09a663ae3",
-    "4c3302ff5c67cd83e10f1f758dc39f46", "6ac705da746a4072b8f55948d393a93b", "850cfdcbbd41a8befc69b471197a6af3")]
+SIGN_KEYS = [
+    bytes.fromhex(k)
+    for k in (
+        "364a80662b0ce163a0823662de3c8ed1",
+        "c66eb6aa7bbceacb120c1562800ad087",
+        "0b12eec869fecf48f9bb91c09a663ae3",
+        "4c3302ff5c67cd83e10f1f758dc39f46",
+        "6ac705da746a4072b8f55948d393a93b",
+        "850cfdcbbd41a8befc69b471197a6af3",
+    )
+]
 
 
 def collect(t, skip=None):
@@ -97,6 +112,7 @@ def sign(upd):
     """Sign.dat for the six update files (name -> full-size data)."""
     import hashlib
     import hmac
+
     return b"".join(hmac.new(k, upd[n], hashlib.sha1).digest() for k, n in zip(SIGN_KEYS, UPD)).ljust(0x4000, b"\0")
 
 
@@ -113,7 +129,10 @@ def extract(root, out):
                 found[name] = {"files": [rel], "strings": strings}
     for name in UPD_TEXT:
         rel = f"upd/{name}.tr2"
-        found["upd_" + name] = {"files": [rel], "strings": collect(Tr2(open(os.path.join(root, rel), "rb").read()), UPD_SKIPS.get(name, UPD_SKIP))}
+        found["upd_" + name] = {
+            "files": [rel],
+            "strings": collect(Tr2(open(os.path.join(root, rel), "rb").read()), UPD_SKIPS.get(name, UPD_SKIP)),
+        }
     os.makedirs(out, exist_ok=True)
     for name, t in found.items():
         path = os.path.join(out, name + ".json")
