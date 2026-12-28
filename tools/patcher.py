@@ -19,6 +19,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build
+import preflight
 
 DISC_ID = "RK3J"  # And-Kensaku (Japan): RK3J01
 
@@ -59,6 +60,7 @@ def default_output(src):
 
 def patch_image(src, dst, wit=None, log=print):
     """Write the translated disc to dst (same format as dst's extension: .iso, else .wbfs). Returns dst."""
+    preflight.check_type(src)
     wit = wit or find_wit()
     if wit is None:
         raise RuntimeError("wit (Wiimms ISO Tool) not found: it is not bundled with this build and not on PATH")
@@ -68,6 +70,7 @@ def patch_image(src, dst, wit=None, log=print):
     # work next to the output: a disc is ~1 GB unpacked, which may not fit the system temp
     with tempfile.TemporaryDirectory(prefix="andkensaku_", dir=os.path.dirname(os.path.abspath(dst))) as tmp:
         fst = os.path.join(tmp, "fst")
+        preflight.check_space(src, tmp, out=dst)
         log("extracting %s..." % os.path.basename(src))
         run([wit, "extract", src, "--dest", fst, "--psel", "data", "--overwrite", "-q"])
         got = read_disc_id(fst)
@@ -88,6 +91,7 @@ def patch_image(src, dst, wit=None, log=print):
         shutil.copyfile(os.path.join(out, "sys", "main.dol"), os.path.join(fst, "sys", "main.dol"))
         log("%d files translated" % len(changed))
 
+        preflight.check_space(src, tmp, fst, out=dst)
         staged = os.path.join(tmp, "patched" + (".iso" if fmt == "--iso" else ".wbfs"))
         log("rebuilding...")
         run([wit, "copy", fst, "--dest", staged, fmt, "--overwrite", "-q"])
@@ -99,9 +103,14 @@ def patch_image(src, dst, wit=None, log=print):
 def patch_in_place(src, wit=None, log=print):
     """Replace src with the translated disc, keeping the original as <src>.bak (a USB loader needs the name)."""
     tmp_dst = os.path.join(os.path.dirname(os.path.abspath(src)), ".andkensaku-patched" + os.path.splitext(src)[1])
+    backup = src + ".bak"
     try:
+        # once the work files are gone, the new disc and the backup have to fit side by side
+        preflight.check_type(src)
+        folder = os.path.dirname(tmp_dst)
+        keep = 0 if os.path.exists(backup) else preflight.file_size(src)
+        preflight.require((folder, preflight.rebuilt_size(src)), (folder, keep))
         patch_image(src, tmp_dst, wit, log)
-        backup = src + ".bak"
         if os.path.exists(backup):
             log("backup already exists, keeping it: %s" % os.path.basename(backup))
         else:
