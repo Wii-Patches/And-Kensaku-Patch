@@ -88,7 +88,7 @@ and `tools/build_gui.sh`.
 
 No support will be provided for this tool.
 
-Copyright (c) 2026 quatric
+Copyright (c) 2026-2027 quatric
 
 
 ---
